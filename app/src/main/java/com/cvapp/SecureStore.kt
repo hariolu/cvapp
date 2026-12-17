@@ -33,6 +33,7 @@ class SecureStore(context: Context) {
         private const val TRANSFORM  = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
         private const val KEY_LAST_REFRESH = "vpn_last_refresh"
+        private const val PUSH_TAKEN_KEPT = 64
     }
 
     private val secretKey: SecretKey by lazy {
@@ -171,9 +172,22 @@ class SecureStore(context: Context) {
     val pushRelay: String? get() = prefs.getString("push_relay", null)
 
     /** The relay's id of the last notification taken, so a reconnect asks only for what came after. */
-    var pushSince: String?
-        get() = prefs.getString("push_since", null)
-        set(v) = prefs.edit().putString("push_since", v).apply()
+    val pushSince: String? get() = prefs.getString("push_since", null)
+
+    /**
+     * Marks a notification taken; false if it was already. What "after" means to
+     * the relay is the second, not the message: a reconnect brings again whatever
+     * else came in the same second as the last one.
+     */
+    fun takePush(id: String): Boolean {
+        val taken = prefs.getString("push_taken", null).orEmpty().split(' ')
+        if (id in taken) return false
+        prefs.edit()
+            .putString("push_since", id)
+            .putString("push_taken", (taken + id).takeLast(PUSH_TAKEN_KEPT).joinToString(" ").trim())
+            .apply()
+        return true
+    }
 
     fun pushReady(): Boolean = pushPrivateKey != null && pushPublicKey != null && pushTopic != null && pushRelay != null
 
@@ -202,7 +216,8 @@ class SecureStore(context: Context) {
     fun forgetPush() {
         prefs.edit()
             .remove("push_private_key").remove("push_public_key")
-            .remove("push_device").remove("push_topic").remove("push_relay").remove("push_since")
+            .remove("push_device").remove("push_topic").remove("push_relay")
+            .remove("push_since").remove("push_taken")
             .commit()
     }
 

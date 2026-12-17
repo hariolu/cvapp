@@ -109,7 +109,7 @@ class PushService : Service() {
     private fun handle(store: SecureStore, line: String) {
         val event = runCatching { JSONObject(line) }.getOrNull() ?: return
         if (event.optString("event") != "message") return
-        store.pushSince = event.optString("id")
+        if (!store.takePush(event.optString("id"))) return
         val (priv, pub) = store.pushKeys()
         val payload = PushCrypto.open(priv, pub, event.optString("message"))
         if (payload == null) {
