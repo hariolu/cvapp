@@ -6,8 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.net.Uri
+import android.util.Base64
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 
@@ -20,12 +23,17 @@ import org.json.JSONObject
  * A message that answers something the person just did comes on the quiet
  * channel. Repeats of one panel replace each other (question 89), and a read on
  * another device clears them here (question 90).
+ *
+ * A notification may bring pictures with it, made small by the house: a photo
+ * ("pi"), which opens across the notification, and a mark ("li"), the shop of a
+ * CVMail message or the face of whoever wrote.
  */
 object Notifier {
 
     const val LINK_ID = 1
     private const val MESSAGE_ID = 7
     const val EXTRA_TAP = "cv_tap"
+    private const val SMALL_PX = 256
 
     // What the person is looking at: the chat page reports its thread through
     // the bridge (empty when it shows none), the activity whether it is on
@@ -103,15 +111,11 @@ object Notifier {
         val tag = if (fold.endsWith(":|") || fold.isEmpty()) "cv:$thread:${p.optLong("m")}" else "cv:$fold"
         val edit = p.optString("k") == "edit"
         if (edit && nm.activeNotifications.none { it.tag == tag }) return
-        val body = p.optString("b")
-        val first = body.substringBefore('\n')
         // A channel this build does not know (a newer house) would drop the
         // notification on the floor: Android posts nothing to a missing channel.
         val channel = p.optString("ch").takeIf { ch -> CHANNELS.any { it.first == ch } } ?: "household"
         val builder = cv(NotificationCompat.Builder(ctx, channelId(channel)), ctx)
             .setContentTitle(p.optString("ti"))
-            .setContentText(first)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setWhen(p.optLong("d") * 1000L)
             .setShowWhen(true)
             .setAutoCancel(true)
@@ -119,6 +123,7 @@ object Notifier {
             .setSilent(p.optBoolean("s") || edit)
             .setOnlyAlertOnce(edit)
             .setContentIntent(openChat(ctx, thread, tag.hashCode()))
+        fill(builder, p)
         // The message's own buttons, while they still work (question 86). A tap
         // opens the chat and presses the button there, as the person.
         val expires = p.optLong("x")
@@ -135,6 +140,42 @@ object Notifier {
         }
         if (expires > 0L) builder.setTimeoutAfter(maxOf(expires * 1000L - System.currentTimeMillis(), 60_000L))
         nm.notify(tag, MESSAGE_ID, builder.build())
+    }
+
+    /** The words and the pictures, folded and opened. */
+    private fun fill(builder: NotificationCompat.Builder, p: JSONObject) {
+        val body = p.optString("b")
+        val mark = picture(p, "li")
+        val photo = picture(p, "pi")
+        if (photo == null) {
+            builder.setContentText(body.substringBefore('\n'))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setLargeIcon(mark)
+            return
+        }
+        // Folded, the photo is small beside one line of words. Opened, it goes
+        // across, leaves its corner to the mark and leaves the words two lines.
+        val lines = body.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val opened = listOf(lines.take(1), lines.drop(1)).map { it.joinToString(" · ") }.filter { it.isNotEmpty() }
+        builder.setContentText(lines.joinToString(" · "))
+            .setLargeIcon(small(photo))
+            .setStyle(NotificationCompat.BigPictureStyle()
+                .bigPicture(photo)
+                .bigLargeIcon(mark)
+                .setSummaryText(opened.joinToString("\n")))
+    }
+
+    private fun picture(p: JSONObject, key: String): Bitmap? {
+        val data = p.optString(key).ifEmpty { return null }
+        return runCatching {
+            val bytes = Base64.decode(data, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }.getOrNull()
+    }
+
+    private fun small(photo: Bitmap): Bitmap {
+        if (photo.height <= SMALL_PX) return photo
+        return Bitmap.createScaledBitmap(photo, maxOf(1, photo.width * SMALL_PX / photo.height), SMALL_PX, true)
     }
 
     /** Read on another device: clear what was read here too. */
