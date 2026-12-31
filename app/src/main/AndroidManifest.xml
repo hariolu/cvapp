@@ -96,6 +96,16 @@
             </intent-filter>
         </activity>
 
+        <!-- The app on a guest's phone: one page of the house's, no login
+             (GuestActivity.kt). Opened by MainActivity only. -->
+        <activity
+            android:name=".GuestActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="screenSize|keyboardHidden" />
+
         <!-- Home-screen mode: CVapp standing in for the launcher, so the device
              boots straight into the dashboard.
 

@@ -143,6 +143,9 @@ class MainActivity : AppCompatActivity() {
 
     private var consecutiveFailures = 0
 
+    // A guest Wi-Fi has been looked for on this start, or need not be.
+    private var guestsLookedFor = false
+
     // What the try under way has found so far, for the screen if it fails.
     private var findings: Findings? = null
     // A failed try is on screen; the next goes at retryAt (0: when the person
@@ -287,6 +290,14 @@ class MainActivity : AppCompatActivity() {
          * always works: from a dashboard button, a home-screen shortcut, or adb.
          */
         private const val LINK_APP_SETTINGS = "app-settings"
+
+        /** From a guest's screen: somebody who lives here after all, so no door for guests this time. */
+        const val EXTRA_SIGN_IN = "sign_in"
+
+        /** Whether somebody who lives here uses this phone: a Home Assistant page has named them, or it has remote access. */
+        fun signedIn(context: Context): Boolean =
+            !context.getSharedPreferences("cvapp_prefs", Context.MODE_PRIVATE).getString(KEY_USER_NAME, null).isNullOrBlank()
+                || SecureStore(context).hasPeer()
     }
 
     // LOCAL and REMOTE both end up loading the exact same BuildConfig.LOCAL_URL
@@ -454,6 +465,12 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A guest's phone has one page, and it is not here.
+        if (openedForGuest(intent)) {
+            finish()
+            @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+            return
+        }
         // The person's look before anything is drawn: the last one a house gave.
         Look.load(this)
         // Edge-to-edge on every Android, not only where 15 insists on it: the
@@ -593,9 +610,31 @@ class MainActivity : AppCompatActivity() {
             when {
                 launchedForSettings   -> showAppSettings()
                 offerPendingUpdate()  -> Unit
-                else                  -> maybeShowLinkHint()
+                // Once somebody uses the app here: a guest's phone, still looking
+                // for its page, has no such links.
+                signedIn(this)        -> maybeShowLinkHint()
             }
         }, LINK_HINT_DELAY_MS)
+    }
+
+    /**
+     * Whether the start belongs to a guest's screen instead: this phone has seen
+     * a house's door for guests and nobody has signed in on it, or a guest's
+     * link was opened. On a phone that is signed in the link opens over the
+     * house's page, and that start goes on underneath.
+     */
+    private fun openedForGuest(intent: Intent?): Boolean {
+        guestsLookedFor = intent?.getBooleanExtra(EXTRA_SIGN_IN, false) == true
+        if (guestsLookedFor) return false
+        val link = GuestDoor.link(intent?.data)
+        if (link != null) {
+            GuestActivity.open(this, link.door, link.key)
+            intent?.data = null
+            return !signedIn(this)
+        }
+        if (!GuestActivity.isDefault(this)) return false
+        GuestActivity.openLast(this)
+        return true
     }
 
     // singleTask: a link tapped while we're already running arrives here rather
@@ -605,6 +644,9 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // A guest's link, on the phone of somebody who lives here: their page
+        // opens over this one.
+        GuestDoor.link(intent.data)?.let { GuestActivity.open(this, it.door, it.key); return }
         if (isAppSettingsLink(intent.data)) { showAppSettings(); return }
         // A page already open may never have left the screen (the shade only
         // covered it), so it is told outright that a tap is waiting.
@@ -1101,6 +1143,16 @@ class MainActivity : AppCompatActivity() {
             if (f.wifi) {
                 step(R.drawable.ic_mdi_wifi, "Looking for home on this Wi-Fi…")
                 f.local = probeLocal()
+            }
+            // A new phone on a guest Wi-Fi: the house's door for guests, not a
+            // code from a bot the person has never heard of.
+            if (f.wifi && f.local != true && !guestsLookedFor && !signedIn(this@MainActivity)) {
+                guestsLookedFor = true
+                GuestDoor.find(this@MainActivity)?.let {
+                    GuestActivity.open(this@MainActivity, it.door)
+                    finish()
+                    return@launch
+                }
             }
             val target = if (f.local == true) HaTarget.LOCAL else HaTarget.REMOTE
             currentTarget = target

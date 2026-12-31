@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app on a guest's phone (GuestActivity): the house's page for guests, and
+     over it, until it is there or when it is not, the app's own few words. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/guestRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cv_bg"
+    android:tag="bg">
+
+    <WebView
+        android:id="@+id/guestPage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/guestCover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/cv_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:tag="bg">
+
+        <com.cvapp.BackdropView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp">
+
+            <ImageView
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_marginBottom="22dp"
+                android:src="@drawable/logo"
+                android:scaleType="fitCenter"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/guestTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:fontFamily="@font/inter_display"
+                android:textSize="26sp"
+                android:letterSpacing="-0.01"
+                android:tag="text" />
+
+            <TextView
+                android:id="@+id/guestText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:textSize="14sp"
+                android:tag="muted" />
+
+            <!-- The spinner's place is kept by the frame, so the words above do
+                 not move when the buttons take over. -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:minHeight="96dp">
+
+                <ProgressBar
+                    android:id="@+id/guestSpinner"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="top|center_horizontal"
+                    android:indeterminate="true"
+                    android:tag="spinner" />
+
+                <LinearLayout
+                    android:id="@+id/guestButtons"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|center_horizontal"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/guestWifi"
+                        style="@style/Bubble.Button.Filled"
+                        android:drawableStart="@drawable/ic_mdi_wifi"
+                        android:text="@string/guest_wifi" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/guestRetry"
+                            style="@style/Bubble.Button"
+                            android:drawableStart="@drawable/ic_mdi_refresh"
+                            android:text="@string/guest_retry" />
+
+                        <TextView
+                            android:id="@+id/guestSignIn"
+                            style="@style/Bubble.Button"
+                            android:layout_marginStart="10dp"
+                            android:drawableStart="@drawable/ic_mdi_home_outline"
+                            android:text="@string/guest_sign_in" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </FrameLayout>
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+</FrameLayout>

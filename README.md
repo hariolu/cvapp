@@ -69,6 +69,13 @@ sent it cannot know which side of your front door you are standing on, so they d
 not get a vote — the app resolves that itself, and anything address-shaped in the
 link is discarded. Links pointing outside Coyotes Vision are refused.
 
+**Lets a guest in.** Somebody staying with you needs no account and gets no
+remote access. On the house's guest Wi-Fi the app finds the guest page by itself
+and shows the lights they were given, for as long as they stay. That page gets
+nothing of the app's: no session, no tunnel, no notifications. A guest's
+invitation is the one link that does name an address, and the app takes it only
+if it is a private one that answers on the Wi-Fi the phone is on.
+
 **Stays calm on a bad connection.** Network errors, TLS failures and browser
 crashes are absorbed into the loading screen, which keeps retrying quietly
 instead of dropping you on an error page. The page you were reading is

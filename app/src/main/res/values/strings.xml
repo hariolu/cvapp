@@ -109,6 +109,18 @@
     <string name="otp_submit">Connect</string>
     <string name="otp_cancel">Cancel</string>
 
+    <!-- A guest's phone (GuestActivity): the lights of the rooms they were given -->
+    <string name="guest_looking">Coyotes Vision</string>
+    <string name="guest_looking_text">Looking for the house on this Wi-Fi…</string>
+    <string name="guest_join">Join the house’s Wi-Fi</string>
+    <string name="guest_join_named">Join %1$s</string>
+    <string name="guest_join_text">The lights answer only on the house’s Wi-Fi.</string>
+    <string name="guest_silent">No answer from the house</string>
+    <string name="guest_silent_text">It may be restarting. The app tries again by itself.</string>
+    <string name="guest_wifi">Wi-Fi settings</string>
+    <string name="guest_retry">Try again</string>
+    <string name="guest_sign_in">I live here</string>
+
     <!-- CV Chat notifications (Notifier.kt): one channel per kind of message, chosen by the house -->
     <string name="channel_security">Security and door</string>
     <string name="channel_mail">Mail and packages</string>
